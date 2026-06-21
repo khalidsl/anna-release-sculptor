@@ -1,0 +1,347 @@
+.note-card {
+  position: relative;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+  overflow: hidden;
+  animation: card-enter 0.3s ease forwards;
+}
+
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.note-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* ── Category Color Accents ─────────────────────────────────────────────── */
+.note-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.card--feature::before { background: var(--color-feature); }
+.card--fix::before     { background: var(--color-fix); }
+.card--chore::before   { background: var(--color-chore); }
+
+/* Rejected state */
+.note-card--rejected {
+  opacity: 0.45;
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.note-card--rejected:hover {
+  opacity: 0.55;
+}
+
+/* ── Card Header ────────────────────────────────────────────────────────── */
+.note-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+  flex-wrap: wrap;
+}
+
+.note-card__header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ── Category Badge (clickable) ─────────────────────────────────────────── */
+.note-card__category-wrapper {
+  position: relative;
+}
+
+.note-card__category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 20px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s ease;
+  background: transparent;
+}
+
+.note-card__category-badge:hover {
+  filter: brightness(1.2);
+}
+
+.card--feature .note-card__category-badge {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--color-feature);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.card--fix .note-card__category-badge {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--color-fix);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.card--chore .note-card__category-badge {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--color-chore);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.note-card__emoji {
+  font-size: 0.85rem;
+}
+
+.note-card__category-chevron {
+  font-size: 0.6rem;
+  opacity: 0.7;
+  margin-left: 1px;
+}
+
+/* ── Category Dropdown Menu ─────────────────────────────────────────────── */
+.note-card__category-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  min-width: 130px;
+  overflow: hidden;
+  animation: menu-drop 0.12s ease;
+}
+
+@keyframes menu-drop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.note-card__category-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s ease;
+}
+
+.note-card__category-option:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-primary);
+}
+
+.note-card__category-option.selected {
+  color: var(--color-accent);
+  background: rgba(139, 92, 246, 0.08);
+}
+
+/* ── Confidence Badge ───────────────────────────────────────────────────── */
+.note-card__confidence {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 10px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.confidence--high {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+.confidence--medium {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+.confidence--low {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.2);
+  animation: low-confidence-pulse 2s ease-in-out infinite;
+}
+
+@keyframes low-confidence-pulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; box-shadow: 0 0 6px rgba(239, 68, 68, 0.3); }
+}
+
+/* ── Approval Button ────────────────────────────────────────────────────── */
+.note-card__approval-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.note-card__approval-btn.approved {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: var(--color-feature);
+}
+
+.note-card__approval-btn.approved:hover {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: var(--color-fix);
+}
+
+.note-card__approval-btn.rejected {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: var(--color-fix);
+}
+
+.note-card__approval-btn.rejected:hover {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: var(--color-feature);
+}
+
+/* ── Card Body ──────────────────────────────────────────────────────────── */
+.note-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ── Editable Title ─────────────────────────────────────────────────────── */
+.note-card__title-wrapper {
+  cursor: text;
+}
+
+.note-card__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.note-card__title-input {
+  width: 100%;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+  box-sizing: border-box;
+}
+
+/* ── Editable Description ───────────────────────────────────────────────── */
+.note-card__desc-wrapper {
+  cursor: text;
+}
+
+.note-card__description {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.65;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.note-card__desc-input {
+  width: 100%;
+  font-size: 0.8rem;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  outline: none;
+  resize: vertical;
+  line-height: 1.65;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+  box-sizing: border-box;
+}
+
+/* ── Edit Hint ──────────────────────────────────────────────────────────── */
+.note-card__edit-hint {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  opacity: 0;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: opacity 0.15s ease;
+}
+
+.note-card__title-wrapper:hover .note-card__edit-hint,
+.note-card__desc-wrapper:hover .note-card__edit-hint {
+  opacity: 1;
+}
+
+/* ── Rejected Overlay ───────────────────────────────────────────────────── */
+.note-card__rejected-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.note-card__rejected-overlay span {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--color-fix);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgba(239, 68, 68, 0.05);
+  transform: rotate(-12deg);
+  opacity: 0.7;
+}
