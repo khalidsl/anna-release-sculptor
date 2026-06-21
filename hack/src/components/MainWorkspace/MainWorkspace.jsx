@@ -15,16 +15,15 @@
  *  │  └──────────────────┘  └────────────────────────────┘  │
  *  └─────────────────────────────────────────────────────────┘
  *
- * This component is the "smart" container. It holds no state itself —
- * all state and logic is delegated to the `useReleaseWorkflow` hook.
+ * Smart container: holds no state — all logic delegated to useReleaseWorkflow.
  */
 
 import React from 'react';
-import { useReleaseWorkflow } from '../../hooks/useReleaseWorkflow.js';
-import InputPanel from '../InputPanel/InputPanel.jsx';
-import ReviewBoard from '../ReviewBoard/ReviewBoard.jsx';
-import OutputPanel from '../OutputPanel/OutputPanel.jsx';
-import EmptyState from '../EmptyState/EmptyState.jsx';
+import { useReleaseWorkflow, buildMarkdown } from '../../hooks/useReleaseWorkflow.js';
+import InputPanel    from '../InputPanel/InputPanel.jsx';
+import ReviewBoard   from '../ReviewBoard/ReviewBoard.jsx';
+import OutputPanel   from '../OutputPanel/OutputPanel.jsx';
+import EmptyState    from '../EmptyState/EmptyState.jsx';
 import './MainWorkspace.css';
 
 export default function MainWorkspace() {
@@ -38,11 +37,19 @@ export default function MainWorkspace() {
     generateMarkdown,
     reset,
     setRawInput,
+    setVersion,
+    setReleaseDate,
   } = useReleaseWorkflow();
 
-  const { phase, rawInput, notes, finalMarkdown, errorMessage } = state;
+  const { phase, rawInput, notes, finalMarkdown, errorMessage, version, releaseDate, analysisMeta } = state;
 
-  // Determine what to render in the right panel
+  // Compute stats from current approved notes (for OutputPanel display)
+  const outputStats = (() => {
+    if (phase !== 'complete') return null;
+    const { stats } = buildMarkdown(notes, version, releaseDate);
+    return stats;
+  })();
+
   const renderRightPanel = () => {
     switch (phase) {
       case 'reviewing':
@@ -64,6 +71,8 @@ export default function MainWorkspace() {
             markdown={finalMarkdown}
             onReset={reset}
             reviewSummary={{ included, excluded }}
+            stats={outputStats}
+            version={version}
           />
         );
       }
@@ -78,7 +87,7 @@ export default function MainWorkspace() {
   return (
     <div className="workspace">
       {/* Pipeline Status Bar */}
-      <PipelineStatusBar phase={phase} noteCount={notes.length} />
+      <PipelineStatusBar phase={phase} noteCount={notes.length} analysisMeta={analysisMeta} />
 
       {/* Two-column layout */}
       <div className="workspace__layout">
@@ -91,10 +100,14 @@ export default function MainWorkspace() {
             onReset={reset}
             phase={phase}
             errorMessage={errorMessage}
+            version={version}
+            onVersionChange={setVersion}
+            releaseDate={releaseDate}
+            onDateChange={setReleaseDate}
           />
         </div>
 
-        {/* Right: Dynamic output (empty → review board → output) */}
+        {/* Right: Dynamic output */}
         <div className="workspace__panel workspace__panel--output">
           {renderRightPanel()}
         </div>
@@ -105,7 +118,6 @@ export default function MainWorkspace() {
 
 // ---------------------------------------------------------------------------
 // SUB-COMPONENT: Pipeline Status Bar
-// Purely presentational — shows the current phase of the workflow.
 // ---------------------------------------------------------------------------
 const PHASES = [
   { key: 'idle',       label: 'Input',     step: 1 },
@@ -114,15 +126,15 @@ const PHASES = [
   { key: 'complete',   label: 'Output',    step: 4 },
 ];
 
-function PipelineStatusBar({ phase, noteCount }) {
+function PipelineStatusBar({ phase, noteCount, analysisMeta }) {
   const activeStep = PHASES.find((p) => p.key === phase)?.step ?? 1;
 
   return (
     <div className="pipeline-bar" role="navigation" aria-label="Workflow progress">
       {PHASES.map(({ key, label, step }, index) => {
         const isComplete = activeStep > step;
-        const isActive = activeStep === step;
-        const isError = phase === 'error' && step === 2;
+        const isActive   = activeStep === step;
+        const isError    = phase === 'error' && step === 2;
 
         return (
           <React.Fragment key={key}>
@@ -131,9 +143,9 @@ function PipelineStatusBar({ phase, noteCount }) {
             )}
             <div
               className={`pipeline-bar__step
-                ${isActive ? 'active' : ''}
+                ${isActive   ? 'active'   : ''}
                 ${isComplete ? 'complete' : ''}
-                ${isError ? 'error' : ''}
+                ${isError    ? 'error'    : ''}
               `}
               aria-current={isActive ? 'step' : undefined}
             >
@@ -150,6 +162,19 @@ function PipelineStatusBar({ phase, noteCount }) {
           </React.Fragment>
         );
       })}
+
+      {/* Analysis meta badge — shown after successful processing */}
+      {analysisMeta && phase === 'reviewing' && (
+        <div className="pipeline-bar__meta" title={`Analyzed at ${analysisMeta.timestamp}`}>
+          <span className="pipeline-bar__meta-item">
+            {analysisMeta.itemCount} items
+          </span>
+          <span className="pipeline-bar__meta-separator">·</span>
+          <span className="pipeline-bar__meta-item">
+            avg {Math.round((analysisMeta.avgConfidence ?? 0) * 100)}% confidence
+          </span>
+        </div>
+      )}
     </div>
   );
 }

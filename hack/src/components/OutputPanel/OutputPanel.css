@@ -31,6 +31,79 @@
   display: flex;
   gap: var(--spacing-xs);
   align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Download button accent */
+.output-panel__download-btn {
+  border-color: rgba(139, 92, 246, 0.3) !important;
+  color: var(--color-accent) !important;
+}
+
+.output-panel__download-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.1) !important;
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.2);
+}
+
+/* ── Stats Row ──────────────────────────────────────────────────────────── */
+.output-panel__stats {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.output-panel__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  min-width: 72px;
+  gap: 2px;
+  animation: stat-pop 0.35s ease backwards;
+}
+
+.output-panel__stat:nth-child(1) { animation-delay: 0.05s; }
+.output-panel__stat:nth-child(2) { animation-delay: 0.12s; }
+.output-panel__stat:nth-child(3) { animation-delay: 0.19s; }
+
+@keyframes stat-pop {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.output-panel__stat--added {
+  background: rgba(16, 185, 129, 0.07);
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+.output-panel__stat--fixed {
+  background: rgba(239, 68, 68, 0.07);
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.output-panel__stat--changed {
+  background: rgba(245, 158, 11, 0.07);
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+.output-panel__stat-count {
+  font-family: var(--font-mono);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.output-panel__stat--added   .output-panel__stat-count { color: var(--color-feature); }
+.output-panel__stat--fixed   .output-panel__stat-count { color: var(--color-fix); }
+.output-panel__stat--changed .output-panel__stat-count { color: var(--color-chore); }
+
+.output-panel__stat-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--color-text-muted);
 }
 
 /* ── Markdown Code Block ─────────────────────────────────────────────────── */
@@ -52,9 +125,8 @@
   white-space: pre-wrap;
   word-break: break-word;
   overflow-x: auto;
-  max-height: 560px;
+  max-height: 480px;
   overflow-y: auto;
-  /* Custom scrollbar */
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 }

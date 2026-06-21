@@ -2,35 +2,52 @@
  * @file OutputPanel.jsx
  * @description The final output panel — displayed when phase === 'complete'.
  *
- * Shows the generated Markdown in a syntax-highlighted code block.
- * Provides Copy to Clipboard and Start Over actions.
+ * Features:
+ *  - Generated Markdown in a syntax-highlighted code block
+ *  - Copy to Clipboard (navigator.clipboard API)
+ *  - Download as CHANGELOG.md
+ *  - Stats banner (X added, Y fixed, Z changed)
  *
- * @prop {string}   markdown - The final generated markdown string
- * @prop {Function} onReset  - Resets the workflow back to idle
+ * @prop {string}   markdown      - The final generated markdown string
+ * @prop {Function} onReset       - Resets the workflow back to idle
+ * @prop {object}   reviewSummary - { included, excluded } counts
+ * @prop {object}   [stats]       - { added, fixed, changed } from buildMarkdown
+ * @prop {string}   [version]     - Release version for the download filename
  */
 
 import React, { useState } from 'react';
 import './OutputPanel.css';
 
-export default function OutputPanel({ markdown, onReset, reviewSummary }) {
+export default function OutputPanel({ markdown, onReset, reviewSummary, stats, version }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(markdown);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback for environments without clipboard API
+      // Fallback for restricted contexts
       const el = document.createElement('textarea');
       el.value = markdown;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
       document.body.appendChild(el);
       el.select();
       document.execCommand('copy');
       document.body.removeChild(el);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownload = () => {
+    const filename = version ? `CHANGELOG-${version}.md` : 'CHANGELOG.md';
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href     = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -47,7 +64,15 @@ export default function OutputPanel({ markdown, onReset, reviewSummary }) {
             onClick={handleCopy}
             aria-label="Copy markdown to clipboard"
           >
-            {copied ? '✓ Copied!' : '⎘ Copy Markdown'}
+            {copied ? '✓ Copied!' : '⎘ Copy'}
+          </button>
+          <button
+            className="btn btn--sm btn--ghost output-panel__download-btn"
+            onClick={handleDownload}
+            aria-label="Download CHANGELOG.md"
+            title={`Download as ${version ? `CHANGELOG-${version}.md` : 'CHANGELOG.md'}`}
+          >
+            ↓ Download .md
           </button>
           <button
             className="btn btn--sm btn--ghost"
@@ -58,6 +83,24 @@ export default function OutputPanel({ markdown, onReset, reviewSummary }) {
           </button>
         </div>
       </div>
+
+      {/* Stats Row */}
+      {stats && (
+        <div className="output-panel__stats" role="status" aria-label="Release stats">
+          <div className="output-panel__stat output-panel__stat--added">
+            <span className="output-panel__stat-count">{stats.added}</span>
+            <span className="output-panel__stat-label">Added</span>
+          </div>
+          <div className="output-panel__stat output-panel__stat--fixed">
+            <span className="output-panel__stat-count">{stats.fixed}</span>
+            <span className="output-panel__stat-label">Fixed</span>
+          </div>
+          <div className="output-panel__stat output-panel__stat--changed">
+            <span className="output-panel__stat-count">{stats.changed}</span>
+            <span className="output-panel__stat-label">Changed</span>
+          </div>
+        </div>
+      )}
 
       {/* Markdown Output */}
       <div className="output-panel__body">
@@ -72,19 +115,16 @@ export default function OutputPanel({ markdown, onReset, reviewSummary }) {
         <span>
           {reviewSummary ? (
             <>
-              <strong>{reviewSummary.included}</strong> approved item(s) included in this output.
+              <strong>{reviewSummary.included}</strong> approved item(s) included.
               {reviewSummary.excluded > 0 && (
-                <>
-                  {' '}
-                  <strong>{reviewSummary.excluded}</strong> rejected item(s) were excluded.
-                </>
+                <> <strong>{reviewSummary.excluded}</strong> rejected item(s) omitted.</>
               )}{' '}
-              Copy the Markdown above into your <code>CHANGELOG.md</code>, GitHub Release, or PR.
+              Copy or download the Markdown above into your <code>CHANGELOG.md</code>, GitHub Release, or PR.
             </>
           ) : (
             <>
-              Release notes generated successfully. Copy the Markdown above and paste it into
-              your <code>CHANGELOG.md</code>, GitHub Release, or PR description.
+              Release notes generated. Copy or download the Markdown above into your{' '}
+              <code>CHANGELOG.md</code>, GitHub Release, or PR description.
             </>
           )}
         </span>

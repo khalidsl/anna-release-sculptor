@@ -2,55 +2,84 @@
  * @file NoteCard.jsx
  * @description A single categorized release note card.
  *
- * Each card represents one AI-generated change item and provides:
+ * Features:
  *  - Visual category indicator (feature / fix / chore)
- *  - Inline editing for both title and description
- *  - Approve / Reject toggle (the "Human-in-the-Loop" control)
+ *  - Confidence badge (High / Medium / Low) from AI pipeline
+ *  - Category dropdown to reassign type (full human-in-the-loop)
+ *  - Inline editing for title and description
+ *  - Approve / Reject toggle
  *
- * @prop {Object}   note           - The note data object
- * @prop {string}   note.id        - Stable UUID
- * @prop {string}   note.category  - 'feature' | 'fix' | 'chore'
- * @prop {string}   note.title     - Editable title
- * @prop {string}   note.description - Editable description
- * @prop {boolean}  note.approved  - Human-in-the-loop approval state
- * @prop {Function} onUpdate       - (id, field, value) => void — field update handler
- * @prop {Function} onToggleApproval - (id) => void — approval toggle handler
+ * @prop {Object}   note              - The note data object
+ * @prop {string}   note.id           - Stable UUID
+ * @prop {string}   note.category     - 'feature' | 'fix' | 'chore'
+ * @prop {string}   note.title        - Editable title
+ * @prop {string}   note.description  - Editable description
+ * @prop {boolean}  note.approved     - Human-in-the-loop approval state
+ * @prop {number}   [note.confidence] - 0–1 AI confidence score
+ * @prop {Function} onUpdate          - (id, field, value) => void
+ * @prop {Function} onToggleApproval  - (id) => void
  */
 
 import React, { useState, useRef, useEffect } from 'react';
 import './NoteCard.css';
 
-// Category metadata used for visual styling and labeling
 const CATEGORY_META = {
   feature: { emoji: '🚀', label: 'Feature', colorClass: 'card--feature' },
   fix:     { emoji: '🐛', label: 'Bug Fix', colorClass: 'card--fix' },
   chore:   { emoji: '🧹', label: 'Chore',   colorClass: 'card--chore' },
 };
 
+/**
+ * Returns confidence badge label and CSS class based on 0–1 score.
+ */
+function getConfidenceBadge(confidence) {
+  if (confidence === undefined || confidence === null) return null;
+  if (confidence >= 0.85) return { label: 'High', cls: 'confidence--high' };
+  if (confidence >= 0.70) return { label: 'Medium', cls: 'confidence--medium' };
+  return { label: 'Low · Review', cls: 'confidence--low' };
+}
+
 export default function NoteCard({ note, onUpdate, onToggleApproval }) {
-  const { id, category, title, description, approved } = note;
+  const { id, category, title, description, approved, confidence } = note;
   const meta = CATEGORY_META[category] || CATEGORY_META.chore;
+  const confidenceBadge = getConfidenceBadge(confidence);
 
-  // Track which field is currently being edited (null | 'title' | 'description')
   const [editingField, setEditingField] = useState(null);
+  const [showCategoryMenu, setShowCategoryMenu] = useState(false);
   const titleRef = useRef(null);
-  const descRef = useRef(null);
+  const descRef  = useRef(null);
+  const menuRef  = useRef(null);
 
-  // Auto-focus the correct input when entering edit mode
   useEffect(() => {
     if (editingField === 'title' && titleRef.current) titleRef.current.focus();
     if (editingField === 'description' && descRef.current) descRef.current.focus();
   }, [editingField]);
 
+  // Close category menu on outside click
+  useEffect(() => {
+    if (!showCategoryMenu) return;
+    const handleOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setShowCategoryMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [showCategoryMenu]);
+
   const handleBlur = () => setEditingField(null);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Escape') setEditingField(null);
-    // Allow Shift+Enter for newlines in description; Enter confirms in title
     if (e.key === 'Enter' && editingField === 'title') {
       e.preventDefault();
       setEditingField(null);
     }
+  };
+
+  const handleCategoryChange = (newCategory) => {
+    onUpdate(id, 'category', newCategory);
+    setShowCategoryMenu(false);
   };
 
   return (
@@ -58,12 +87,50 @@ export default function NoteCard({ note, onUpdate, onToggleApproval }) {
       className={`note-card ${meta.colorClass} ${!approved ? 'note-card--rejected' : ''}`}
       aria-label={`${meta.label}: ${title}`}
     >
-      {/* Card Header: category badge + approve toggle */}
+      {/* Card Header */}
       <div className="note-card__header">
-        <span className="note-card__category-badge">
-          <span className="note-card__emoji" aria-hidden="true">{meta.emoji}</span>
-          {meta.label}
-        </span>
+        <div className="note-card__header-left">
+          {/* Category badge — clickable to change category */}
+          <div className="note-card__category-wrapper" ref={menuRef}>
+            <button
+              className="note-card__category-badge"
+              onClick={() => setShowCategoryMenu((v) => !v)}
+              title="Click to change category"
+              aria-haspopup="listbox"
+              aria-expanded={showCategoryMenu}
+            >
+              <span className="note-card__emoji" aria-hidden="true">{meta.emoji}</span>
+              {meta.label}
+              <span className="note-card__category-chevron" aria-hidden="true">▾</span>
+            </button>
+
+            {showCategoryMenu && (
+              <div className="note-card__category-menu" role="listbox" aria-label="Change category">
+                {Object.entries(CATEGORY_META).map(([key, m]) => (
+                  <button
+                    key={key}
+                    className={`note-card__category-option ${key === category ? 'selected' : ''}`}
+                    onClick={() => handleCategoryChange(key)}
+                    role="option"
+                    aria-selected={key === category}
+                  >
+                    <span aria-hidden="true">{m.emoji}</span> {m.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Confidence badge */}
+          {confidenceBadge && (
+            <span
+              className={`note-card__confidence ${confidenceBadge.cls}`}
+              title={`AI confidence: ${Math.round((confidence ?? 0) * 100)}%`}
+            >
+              {confidenceBadge.label}
+            </span>
+          )}
+        </div>
 
         {/* Human-in-the-Loop: Approve / Reject Toggle */}
         <button
