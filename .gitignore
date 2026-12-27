@@ -25,3 +25,8 @@ dist-ssr
 
 # Ignore extra folder from master branch
 anna-release-sculptor/
+
+# Local secrets (keep only safe example templates)
+.env
+.env.*
+!.env.example
