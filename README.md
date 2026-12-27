@@ -1,16 +1,60 @@
-# React + Vite
+# Release Note Sculptor
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> A human-in-the-loop developer workspace for turning raw changes into a reviewed Markdown changelog. Hackathon prototype built with React and Vite.
 
-Currently, two official plugins are available:
+## The workflow
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```mermaid
+flowchart LR
+    A[Git diff / change list] --> B[Preprocess and extract]
+    B --> C[Categorize changes]
+    C --> D[Human review]
+    D --> E[Markdown changelog]
+```
 
-## React Compiler
+- Paste a Git diff, conventional-commit-style lines or a list of changes.
+- Review structured Features, Fixes and Chores cards.
+- Edit titles and descriptions, choose which entries to approve, and generate the final Markdown.
+- Set the release version and date; copy the output into your release workflow.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Example input
 
-## Expanding the ESLint configuration
+```text
+feat: Add CSV export to the reporting dashboard
+fix: Handle empty search results
+chore: Update dependencies
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The app organizes the input into categorized release notes for review. The user can modify or reject entries before producing the changelog.
+
+## Quick start
+
+```bash
+cd hack
+npm ci
+npm run dev
+```
+
+To build and preview a production bundle:
+
+```bash
+npm run build
+npm run preview
+```
+
+No API key is required for the current local prototype. The Anna tool-call stages are simulated in JavaScript; the service includes a local parsing fallback. A real AI provider integration would require a backend and verified API access, not a browser-exposed credential.
+
+## Implementation
+
+| Component | Role |
+| --- | --- |
+| React + Vite | Interactive browser workspace |
+| `hack/src/hooks/useReleaseWorkflow.js` | Reducer-based workflow and Markdown generation |
+| `hack/src/services/annaAiService.js` | Preprocessing, extraction, categorization and parsing fallback |
+| `hack/src/components/` | Input, review, cards and output interface |
+
+[Detailed implementation and structure](hack/README.md)
+
+## En français
+
+Prototype de hackathon : transformer des changements logiciels en notes de version structurées, les valider manuellement, puis exporter un changelog Markdown. Le traitement actuel simule les appels de l'outil Anna et fonctionne localement.
