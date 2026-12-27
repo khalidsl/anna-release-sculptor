@@ -1,6 +1,6 @@
 # ✦ Release Note Sculptor — Anna AI Hackathon
 
-> A **Context-Aware Release Note Sculptor** built with React + Mocked Anna AI Tool-Calling.
+> A **Context-Aware Release Note Sculptor** built with React + simulated Anna AI tool-calling.
 > **No chatbot. Pure developer workspace.**
 
 ---
@@ -70,7 +70,7 @@ npm run dev
 ```
 [idle]  →  User pastes diff, clicks "Analyze"
    ↓
-[processing]  →  generateStructuredNotes() called (mocked async)
+[processing]  →  generateStructuredNotes() calls simulated extraction and categorization
    ↓
 [reviewing]   →  Structured cards rendered in Kanban columns
                  User can: edit title/description inline, approve/reject cards
@@ -82,27 +82,11 @@ State is managed by `useReducer` in `useReleaseWorkflow.js`. All transitions are
 
 ---
 
-## 🔌 Connecting the Real Anna API
+## 🔌 AI integration boundary
 
-**Only one file needs to change: `src/services/annaAiService.js`**
+The current `src/services/annaAiService.js` implements simulated tool calls, with a local regex parsing fallback. It does not call a real Anna API. A key is not required to start or use this prototype.
 
-```js
-// BEFORE (mock)
-await new Promise(resolve => setTimeout(resolve, 2200));
-return MOCK_STRUCTURED_DATA.map(item => ({ ...item, id: uuidv4(), approved: true }));
-
-// AFTER (real Anna integration)
-import { AnnaClient } from '@anna/sdk';
-const anna = new AnnaClient({ apiKey: import.meta.env.VITE_ANNA_API_KEY });
-
-const result = await anna.tools.invoke('categorize_release_changes', {
-  input: { rawChanges: rawText },
-  outputSchema: RELEASE_NOTE_SCHEMA,
-});
-return result.data.changes.map(item => ({ ...item, id: crypto.randomUUID(), approved: true }));
-```
-
-Add `VITE_ANNA_API_KEY=your_key_here` to a `.env` file.
+For a future real integration, use a backend endpoint to call the verified provider SDK and keep its credential on the server. Do **not** put a real API key in any `VITE_*` variable: Vite exposes those values to the delivered browser bundle. Never commit a local `.env` file.
 
 ---
 
@@ -114,5 +98,5 @@ Add `VITE_ANNA_API_KEY=your_key_here` to a `.env` file.
 | Human-in-the-Loop | Per-card Approve/Reject toggle, bulk actions |
 | Inline editing | Click any card title or description to edit in place |
 | State machine | `useReducer` with named actions — all transitions are explicit |
-| Integration boundary | Single `annaAiService.js` file to swap mock → real API |
+| Integration boundary | Simulated service with local parsing; a real integration needs a backend |
 | Accessible | `aria-label`, `aria-pressed`, `aria-live`, `aria-current`, focus styles |
